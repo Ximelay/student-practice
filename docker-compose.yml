@@ -1,0 +1,36 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:80"
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: practice_portal
+      DB_USERNAME: practice_user
+      DB_PASSWORD: practice_password
+      JWT_SECRET: local-practice-portal-secret-change-me
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - .:/var/www/html
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: practice_portal
+      POSTGRES_USER: practice_user
+      POSTGRES_PASSWORD: practice_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U practice_user -d practice_portal"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:

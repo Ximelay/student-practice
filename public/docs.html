@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PracticePortal API</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui.css">
+    <style>
+        body {
+            margin: 0;
+            background: #f6f8fa;
+        }
+
+        .top {
+            padding: 16px 28px;
+            background: #111827;
+            color: white;
+            font-family: Arial, sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+<div class="top">PracticePortal API</div>
+<div id="swagger"></div>
+<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui-bundle.js"></script>
+<script>
+    window.addEventListener('load', () => {
+        SwaggerUIBundle({
+            url: '/openapi.yaml',
+            dom_id: '#swagger',
+            deepLinking: true,
+            presets: [
+                SwaggerUIBundle.presets.apis
+            ]
+        });
+    });
+</script>
+</body>
+</html>

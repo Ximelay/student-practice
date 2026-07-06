@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PracticePortal</title>
+    <link rel="stylesheet" href="/assets/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+    <script src="/assets/app.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="#dashboard">PracticePortal</a>
+    <nav id="nav" class="hidden">
+        <a href="#dashboard">Дашборд</a>
+        <a href="#tasks">Задачи</a>
+        <a href="#users" data-admin>Пользователи</a>
+        <a href="/docs/" target="_blank" data-api-docs>OpenAPI</a>
+        <button id="themeBtn" type="button">Тема</button>
+        <button id="logoutBtn" type="button">Выйти</button>
+    </nav>
+</header>
+
+<main class="wrap">
+    <div id="alert"></div>
+
+    <section id="authPage" class="auth">
+        <h1>Вход</h1>
+        <form id="loginForm" class="form" novalidate>
+            <label>Email<input name="email" type="email" required></label>
+            <label>Пароль<input name="password" type="password" required></label>
+            <button type="submit">Войти</button>
+        </form>
+        <div class="line"></div>
+        <h2>Регистрация</h2>
+        <form id="registerForm" class="form" novalidate>
+            <label>Имя<input name="name" required></label>
+            <label>Email<input name="email" type="email" required></label>
+            <label>Пароль<input name="password" type="password" minlength="8" required></label>
+            <button type="submit">Создать аккаунт</button>
+        </form>
+    </section>
+
+    <section id="appPage" class="hidden">
+        <div class="page-head">
+            <div>
+                <h1 id="pageTitle">Дашборд</h1>
+                <p id="userLine"></p>
+            </div>
+            <div class="actions">
+                <button id="newTaskBtn" type="button">Новая задача</button>
+                <button type="button" id="tasksCsv">CSV задач</button>
+                <button type="button" id="tasksPdf">PDF задач</button>
+            </div>
+        </div>
+
+        <div id="dashboardView">
+            <div class="stats" id="stats"></div>
+            <div class="panel">
+                <h2>Принятые работы за неделю</h2>
+                <canvas id="doneChart" height="100"></canvas>
+            </div>
+        </div>
+
+        <div id="tasksView" class="hidden">
+            <form id="filters" class="filters">
+                <input name="q" type="search" placeholder="Поиск">
+                <select name="status">
+                    <option value="">Все статусы</option>
+                    <option value="new">Новая</option>
+                    <option value="assigned">Назначена</option>
+                    <option value="in_progress">В работе</option>
+                    <option value="done">Готово</option>
+                </select>
+                <select name="sort">
+                    <option value="created_at">Сначала новые</option>
+                    <option value="deadline">По дедлайну</option>
+                    <option value="priority">По приоритету</option>
+                </select>
+                <button type="submit">Найти</button>
+            </form>
+            <div class="kanban" id="kanban"></div>
+            <table>
+                <thead>
+                <tr>
+                    <th>Название</th>
+                    <th>Статус</th>
+                    <th>Ментор</th>
+                    <th>Практикант</th>
+                    <th>Дедлайн</th>
+                </tr>
+                </thead>
+                <tbody id="tasksTable"></tbody>
+            </table>
+            <div class="pagination" id="pagination"></div>
+        </div>
+
+        <div id="taskView" class="hidden"></div>
+
+        <div id="usersView" class="hidden">
+            <div class="page-head">
+                <div>
+                    <h2>Пользователи</h2>
+                    <p>Смена ролей и блокировка аккаунтов.</p>
+                </div>
+                <button type="button" id="usersCsv">CSV пользователей</button>
+            </div>
+            <table>
+                <thead>
+                <tr>
+                    <th>Имя</th>
+                    <th>Email</th>
+                    <th>Роль</th>
+                    <th>Группа</th>
+                    <th>Блокировка</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody id="usersTable"></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<dialog id="taskDialog">
+    <form id="taskForm" class="form" novalidate>
+        <h2 id="taskFormTitle">Новая задача</h2>
+        <input name="id" type="hidden">
+        <label>Название<input name="title" maxlength="255" required></label>
+        <label>Описание<textarea name="description" required></textarea></label>
+        <div class="grid2">
+            <label>Практикант<select name="assigned_to" id="internSelect"></select></label>
+            <label>Группа<select name="group_id" id="groupSelect"></select></label>
+        </div>
+        <div class="grid2">
+            <label>Статус<select name="status">
+                <option value="new">Новая</option>
+                <option value="assigned">Назначена</option>
+                <option value="in_progress">В работе</option>
+                <option value="done">Готово</option>
+            </select></label>
+            <label>Приоритет<select name="priority">
+                <option value="low">low</option>
+                <option value="medium">medium</option>
+                <option value="high">high</option>
+            </select></label>
+        </div>
+        <div class="grid2">
+            <label>Сложность<select name="complexity">
+                <option value="junior">junior</option>
+                <option value="middle">middle</option>
+                <option value="senior">senior</option>
+            </select></label>
+            <label>Дедлайн<input name="deadline" type="date" required></label>
+        </div>
+        <label>Теги<input name="tags" placeholder="php,api,backend"></label>
+        <div class="actions">
+            <button type="submit">Сохранить</button>
+            <button type="button" data-close>Отмена</button>
+        </div>
+    </form>
+</dialog>
+</body>
+</html>

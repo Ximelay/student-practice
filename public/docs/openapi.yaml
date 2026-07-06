@@ -1,0 +1,359 @@
+openapi: 3.0.3
+info:
+  title: PracticePortal API
+  version: 1.0.0
+  description: REST API портала управления практикой ПО.
+servers:
+  - url: http://localhost:8000
+security:
+  - bearerAuth: []
+paths:
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Регистрация пользователя
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Аккаунт создан
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Вход по email и паролю
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: JWT access token и refresh token
+  /api/auth/refresh:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Обновление пары токенов
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token:
+                  type: string
+      responses:
+        '200':
+          description: Новые токены
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Отзыв refresh token
+      responses:
+        '200':
+          description: Пользователь вышел
+  /api/me:
+    get:
+      tags: [Auth]
+      summary: Текущий пользователь
+      responses:
+        '200':
+          description: Профиль пользователя
+  /api/dashboard:
+    get:
+      tags: [Dashboard]
+      summary: Метрики и данные для Chart.js
+      responses:
+        '200':
+          description: Статистика портала
+  /api/tasks:
+    get:
+      tags: [Tasks]
+      summary: Список задач с фильтрацией, поиском, сортировкой и пагинацией
+      parameters:
+        - in: query
+          name: page
+          schema: {type: integer, default: 1}
+        - in: query
+          name: per_page
+          schema: {type: integer, default: 20}
+        - in: query
+          name: status
+          schema: {type: string, enum: [new, assigned, in_progress, done]}
+        - in: query
+          name: priority
+          schema: {type: string, enum: [low, medium, high]}
+        - in: query
+          name: q
+          schema: {type: string}
+        - in: query
+          name: sort
+          schema: {type: string, enum: [created_at, deadline, priority]}
+      responses:
+        '200':
+          description: Список задач
+    post:
+      tags: [Tasks]
+      summary: Создание задачи админом или ментором
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskInput'
+      responses:
+        '201':
+          description: Задача создана
+  /api/tasks/{id}:
+    get:
+      tags: [Tasks]
+      summary: Карточка задачи со сдачами, комментариями и историей
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Детали задачи
+    patch:
+      tags: [Tasks]
+      summary: Редактирование задачи
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskInput'
+      responses:
+        '200':
+          description: Задача обновлена
+    delete:
+      tags: [Tasks]
+      summary: Soft-delete задачи
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Задача удалена
+  /api/tasks/{id}/status:
+    patch:
+      tags: [Tasks]
+      summary: Изменение статуса задачи
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [new, assigned, in_progress, done]
+      responses:
+        '200':
+          description: Статус обновлен
+  /api/tasks/{id}/submissions:
+    post:
+      tags: [Submissions]
+      summary: Сдача работы практикантом
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [github_link]
+              properties:
+                github_link:
+                  type: string
+                  example: https://github.com/intern/blog-api
+                comment:
+                  type: string
+      responses:
+        '201':
+          description: Работа отправлена
+  /api/submissions/{id}/review:
+    patch:
+      tags: [Submissions]
+      summary: Проверка работы ментором или админом
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [approved, rejected, on_revision]
+                score:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+      responses:
+        '200':
+          description: Проверка сохранена
+  /api/tasks/{id}/comments:
+    post:
+      tags: [Comments]
+      summary: Добавление комментария
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text:
+                  type: string
+                rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                submission_id:
+                  type: integer
+                parent_id:
+                  type: integer
+      responses:
+        '201':
+          description: Комментарий добавлен
+  /api/users:
+    get:
+      tags: [Users]
+      summary: Список пользователей. Админ видит всех, ментор получает практикантов для назначения задач
+      parameters:
+        - in: query
+          name: role
+          schema: {type: string, enum: [admin, mentor, intern]}
+      responses:
+        '200':
+          description: Пользователи
+  /api/users/{id}:
+    patch:
+      tags: [Users]
+      summary: Изменение роли, группы и блокировки
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Пользователь обновлен
+  /api/groups:
+    get:
+      tags: [Groups]
+      summary: Список групп
+      responses:
+        '200':
+          description: Группы практикантов
+    post:
+      tags: [Groups]
+      summary: Создание группы админом
+      responses:
+        '201':
+          description: Группа создана
+  /api/export/tasks.csv:
+    get:
+      tags: [Export]
+      summary: Экспорт задач в CSV
+      responses:
+        '200':
+          description: CSV-файл
+  /api/export/tasks.pdf:
+    get:
+      tags: [Export]
+      summary: Экспорт задач в PDF
+      responses:
+        '200':
+          description: PDF-файл
+  /api/export/users.csv:
+    get:
+      tags: [Export]
+      summary: Экспорт пользователей в CSV
+      responses:
+        '200':
+          description: CSV-файл
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Id:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: integer
+  schemas:
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          example: admin@example.com
+        password:
+          type: string
+          example: admin12345
+    RegisterRequest:
+      type: object
+      required: [name, email, password]
+      description: Публичная регистрация всегда создает практиканта. Роли mentor/admin назначаются только администратором.
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+          minLength: 8
+    TaskInput:
+      type: object
+      required: [title, description, deadline]
+      properties:
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        mentor_id:
+          type: integer
+        assigned_to:
+          type: integer
+          nullable: true
+        group_id:
+          type: integer
+          nullable: true
+        status:
+          type: string
+          enum: [new, assigned, in_progress, done]
+        priority:
+          type: string
+          enum: [low, medium, high]
+        complexity:
+          type: string
+          enum: [junior, middle, senior]
+        tags:
+          type: string
+        deadline:
+          type: string
+          format: date
